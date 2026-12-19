@@ -63,6 +63,16 @@ pub enum CoreEvent {
 }
 
 impl Core {
+    /// Registry identity on this connection, independent of the display name.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// IP used to open the WebSocket, not an address supplied in a response.
+    pub fn peer_ip(&self) -> IpAddr {
+        self.moo.peer
+    }
+
     #[cfg(feature = "transport")]
     pub fn get_transport(&mut self) -> Option<&mut transport::Transport> {
         let services = self.services.as_mut()?;

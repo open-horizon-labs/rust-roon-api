@@ -64,6 +64,7 @@ pub enum ContentType {
 #[derive(Clone, Debug)]
 pub struct Moo {
     pub id: usize,
+    pub(crate) peer: IpAddr,
     pub req_id: Arc<Mutex<usize>>,
     msg_tx: Sender<(usize, String)>,
     sub_key: Arc<Mutex<usize>>,
@@ -99,6 +100,7 @@ impl Moo {
         let req_id_clone = req_id.clone();
         let moo = Moo {
             id,
+            peer: *ip,
             req_id: req_id_clone,
             msg_tx,
             sub_key: Arc::new(Mutex::new(0)),
@@ -393,6 +395,7 @@ mod tests {
         let (msg_tx, mut receiver) = mpsc::channel(1);
         let moo = Moo {
             id: 0,
+            peer: std::net::Ipv4Addr::LOCALHOST.into(),
             req_id: Arc::new(Mutex::new(0)),
             msg_tx,
             sub_key: Arc::new(Mutex::new(0)),
@@ -416,6 +419,7 @@ mod tests {
         let (msg_tx, mut receiver) = mpsc::channel(10);
         let moo = Moo {
             id: 0,
+            peer: std::net::Ipv4Addr::LOCALHOST.into(),
             req_id: Arc::new(Mutex::new(0)),
             msg_tx,
             sub_key: Arc::new(Mutex::new(0)),

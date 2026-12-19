@@ -132,6 +132,16 @@ pub struct SourceControls {
     pub status: Status,
 }
 
+/// Change exactly one playback setting without overwriting concurrent edits.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Setting {
+    #[serde(rename = "loop")]
+    Repeat(Repeat),
+    Shuffle(bool),
+    AutoRadio(bool),
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Settings {
     #[serde(rename = "loop")] pub repeat: Repeat,
@@ -350,6 +360,14 @@ impl Transport {
     }
 
     pub async fn change_settings(&self, zone_or_output_id: &str, settings: Settings) -> Option<usize> {
+        self.send_settings(zone_or_output_id, settings).await
+    }
+
+    pub async fn change_setting(&self, zone_or_output_id: &str, setting: Setting) -> Option<usize> {
+        self.send_settings(zone_or_output_id, setting).await
+    }
+
+    async fn send_settings(&self, zone_or_output_id: &str, settings: impl Serialize) -> Option<usize> {
         let moo = self.moo.as_ref()?;
         let mut body = settings.serialize(serde_json::value::Serializer).ok()?;
 
@@ -359,11 +377,16 @@ impl Transport {
     }
 
     pub async fn get_zones(&self) {
-        if let Some(moo) = &self.moo {
-            let zone_req_id = moo.send_req(SVCNAME.to_owned() + "/get_zones", None).await.ok();
+        let _ = self.get_zones_request().await;
+    }
 
-            *self.zone_req_id.lock().await = zone_req_id;
-        }
+    /// Returns the MOO request ID for correlating a fresh zone snapshot.
+    pub async fn get_zones_request(&self) -> Option<usize> {
+        let moo = self.moo.as_ref()?;
+        let mut slot = self.zone_req_id.lock().await;
+        let id = moo.send_req(SVCNAME.to_owned() + "/get_zones", None).await.ok()?;
+        *slot = Some(id);
+        Some(id)
     }
 
     pub async fn get_outputs(&self) {
